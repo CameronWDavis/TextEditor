@@ -1,10 +1,9 @@
+#![warn(clippy::all, clippy::pedantic)]
 mod editor;
-use editor::Editor
-use crossterm::terminal::disable_raw_mode;
 
+use editor::Editor;
 
 fn main() {
-    let editor = Editor::default();
+    Editor::default().run();
 
-    editor.run();
 }
