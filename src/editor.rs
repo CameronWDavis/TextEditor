@@ -12,32 +12,27 @@ const NAME: &str = env!("CARGO_PKG_NAME");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Copy, Clone, Default)]
-
 struct Location {
-
     x: usize,
     y: usize,
 }
 
 #[derive(Default)]
-
 pub struct Editor {
     should_quit: bool,
     location: Location,
 }
 
 impl Editor {
-    pub const fn default() -> Self {
-        Self { should_quit: false }
-    }
     pub fn run(&mut self) {
         Terminal::initialize().unwrap();
         let result = self.repl();
         Terminal::terminate().unwrap();
         result.unwrap();
     }
+
     fn repl(&mut self) -> Result<(), Error> {
-         loop {
+        loop {
             self.refresh_screen()?;
             if self.should_quit {
                 break;
@@ -47,6 +42,7 @@ impl Editor {
         }
         Ok(())
     }
+
     fn move_point(&mut self, key_code: KeyCode) -> Result<(), Error> {
         let Location { mut x, mut y } = self.location;
         let Size { height, width } = Terminal::size()?;
@@ -81,16 +77,16 @@ impl Editor {
         Ok(())
     }
 
-    fn evaluate_event(&mut self, event: &Event) -> Result<(), Error> { {
+    fn evaluate_event(&mut self, event: &Event) -> Result<(), Error> {
         if let Key(KeyEvent {
-             code,
+            code,
             modifiers,
             kind: KeyEventKind::Press,
             ..
         }) = event
         {
             match code {
-                KeyCode('q') if *modifiers == KeyModifiers::CONTROL => {
+                KeyCode::Char('q') if *modifiers == KeyModifiers::CONTROL => {
                     self.should_quit = true;
                 }
                 KeyCode::Up
@@ -108,49 +104,60 @@ impl Editor {
         }
         Ok(())
     }
+
     fn refresh_screen(&self) -> Result<(), Error> {
         Terminal::hide_caret()?;
         Terminal::move_caret_to(Position::default())?;
-         if self.should_quit {
+        
+        if self.should_quit {
             Terminal::clear_screen()?;
             Terminal::print("Goodbye.\r\n")?;
         } else {
             Self::draw_rows()?;
-             Terminal::move_caret_to(Position {
+            Terminal::move_caret_to(Position {
                 col: self.location.x,
                 row: self.location.y,
-            })?;
-             }
+            })?; 
+        }
         
         Terminal::show_caret()?;
         Terminal::execute()?;
         Ok(())
     }
+
     fn draw_welcome_message() -> Result<(), Error> {
         let mut welcome_message = format!("{NAME} editor -- version {VERSION}");
-        let width = Terminal::size()?.width as usize;
+        let width = Terminal::size()?.width;
         let len = welcome_message.len();
-        let padding = (width - len) / 2;
-        let spaces = " ".repeat(padding - 1);
+        
+        #[allow(clippy::integer_division)]
+        let padding = (width.saturating_sub(len)) / 2;
+
+        let spaces = " ".repeat(padding.saturating_sub(1));
         welcome_message = format!("~{spaces}{welcome_message}");
         welcome_message.truncate(width);
         Terminal::print(welcome_message)?;
         Ok(())
     }
+
     fn draw_empty_row() -> Result<(), Error> {
         Terminal::print("~")?;
         Ok(())
     }
+
     fn draw_rows() -> Result<(), Error> {
-    let Size { height, .. } = Terminal::size()?;
-    for current_row in 0..height {
+        let Size { height, .. } = Terminal::size()?;
+        for current_row in 0..height {
             Terminal::clear_line()?;
-             if current_row == height / 3 {
+            
+            #[allow(clippy::integer_division)]
+            if current_row == height / 3 {
                 Self::draw_welcome_message()?;
             } else {
                 Self::draw_empty_row()?;
             }
-            if current_row + 1 < height {
+            
+            if current_row.saturating_add(1) < height {
                 Terminal::print("\r\n")?;
             }
         }
